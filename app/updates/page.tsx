@@ -1,5 +1,5 @@
 import { PageShell } from "@/components/page-shell";
-import { gradientHeadingClassName } from "@/components/gradient-heading";
+import { gradientHeadingClassName } from "@/lib/styles";
 import { ExternalLink } from "@/components/ui/external-link";
 import { Badge } from "@/components/ui/badge";
 import { repoUrl, starBadgeUrl } from "@/lib/github";

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ExternalLink } from "@/components/ui/external-link";
 import { Badge } from "@/components/ui/badge";
@@ -8,11 +8,12 @@ import { ChevronRightIcon, CloseIcon } from "@/components/ui/icons";
 
 export function PostJobModal() {
   const [isOpen, setIsOpen] = useState(false);
-  const mounted = useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false,
-  );
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMounted(true);
+  }, []);
 
   const modalContent = isOpen ? (
     <div

@@ -2,7 +2,7 @@ import { getJobs } from "@/lib/csv";
 import { JobList } from "@/components/job-list";
 import { PostJobModal } from "@/components/post-job-modal";
 import { PageShell } from "@/components/page-shell";
-import { gradientHeadingClassName } from "@/components/gradient-heading";
+import { gradientHeadingClassName } from "@/lib/styles";
 
 export default async function Home() {
   const jobs = await getJobs();

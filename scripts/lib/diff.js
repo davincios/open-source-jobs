@@ -20,9 +20,10 @@ function parseRepoChanges(diff, options = {}) {
     return { added: addedRepos, removed: removedRepos };
   }
 
+  const addedRepositoryNames = new Set(addedRepos.map(repo => repo.repository));
+  const removedRepositoryNames = new Set(removedRepos.map(repo => repo.repository));
   const modifiedRepos = new Set(
-    [...new Set(addedRepos.map(repo => repo.repository))]
-      .filter(repository => new Set(removedRepos.map(repo => repo.repository)).has(repository))
+    [...addedRepositoryNames].filter(repository => removedRepositoryNames.has(repository))
   );
 
   return {

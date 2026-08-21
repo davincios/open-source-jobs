@@ -1,6 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 const fs = require('fs');
-const { repoUrl } = require('./github-urls');
 const { rssPath } = require('./paths');
 
 function escapeXml(unsafe) {
@@ -17,9 +16,7 @@ function generateRSS(updates) {
   try {
     const siteUrl = 'https://open-source-jobs.com';
     const rssUrl = `${siteUrl}/rss.xml`;
-    const existingRss = fs.existsSync(rssPath) ? fs.readFileSync(rssPath, 'utf8') : '';
-    const existingBuildDate = existingRss.match(/<lastBuildDate>(.*?)<\/lastBuildDate>/);
-    const lastBuildDate = existingBuildDate ? existingBuildDate[1] : new Date().toUTCString();
+    const lastBuildDate = new Date().toUTCString();
 
     let rss = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
@@ -45,7 +42,7 @@ function generateRSS(updates) {
 
           update.changes.added.forEach(repo => {
             description += `<li>`;
-            description += `<strong><a href="${escapeXml(repoUrl(repo.repository))}">${escapeXml(repo.repository)}</a></strong>`;
+            description += `<strong><a href="${escapeXml(`https://github.com/${repo.repository}`)}">${escapeXml(repo.repository)}</a></strong>`;
             if (repo.companyName) {
               description += ` by ${escapeXml(repo.companyName)}`;
             }

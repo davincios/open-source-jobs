@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { ExternalLink } from "@/components/ui/external-link";
 import { CloseIcon } from "@/components/ui/icons";
 import { repoUrl, starBadgeUrl } from "@/lib/github";
@@ -17,18 +16,20 @@ export function Nav() {
         <div className="flex justify-between items-center h-14">
           {/* Logo and Navigation Links */}
           <div className="flex items-center gap-6">
-            <Link href="/" className="flex items-center gap-2 text-lg font-semibold hover:text-zinc-600 dark:hover:text-zinc-400 transition-colors">
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a href="/" className="flex items-center gap-2 text-lg font-semibold hover:text-zinc-600 dark:hover:text-zinc-400 transition-colors">
               <Image src="/favicon.ico" alt="Logo" width={32} height={32} className="w-8 h-8" unoptimized />
-            </Link>
+            </a>
 
             {/* Desktop Navigation Links */}
             <div className="hidden md:flex items-center gap-6">
-              <Link
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+              <a
                 href="/"
                 className="text-sm font-bold text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
               >
                 All repos
-              </Link>
+              </a>
               <a
                 href="/updates"
                 className="text-sm font-bold text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
@@ -92,13 +93,14 @@ export function Nav() {
         {isMobileMenuOpen && (
           <div className="md:hidden py-4 border-t border-zinc-200 dark:border-zinc-800">
             <div className="flex flex-col gap-4">
-              <Link
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+              <a
                 href="/"
                 className="text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors px-2 py-1"
                 onClick={() => setIsMobileMenuOpen(false)}
               >
                 All repos
-              </Link>
+              </a>
               <a
                 href="/updates"
                 className="text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors px-2 py-1"

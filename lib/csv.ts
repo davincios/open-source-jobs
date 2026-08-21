@@ -16,7 +16,7 @@ export async function getJobs(): Promise<Job[]> {
     const filePath = path.join(process.cwd(), 'repos.csv');
     const fileContent = fs.readFileSync(filePath, 'utf8');
 
-    const { data } = Papa.parse<Record<string, string>>(fileContent, {
+    const { data } = Papa.parse(fileContent, {
         header: true,
         skipEmptyLines: true,
         transformHeader: (header) => {
@@ -38,7 +38,8 @@ export async function getJobs(): Promise<Job[]> {
         }
     });
 
-    return data.map((job) => ({
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return data.map((job: any) => ({
         ...job,
         tags: job.tags ? job.tags.split(',').map((t: string) => t.trim()).filter(Boolean) : [],
         language: job.language || ''

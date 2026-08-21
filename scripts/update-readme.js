@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 const fs = require('fs');
 const path = require('path');
-const { parseCSVLine, repoFromColumns } = require('./lib/csv');
+const { parseCSVLine } = require('./lib/csv');
 const { repoUrl, starBadgeUrl } = require('./lib/github-urls');
 const { rootDir } = require('./lib/paths');
 
@@ -27,22 +27,18 @@ for (let i = 1; i < lines.length; i++) {
     if (!line.trim()) continue; // 跳过空行
 
     const columns = parseCSVLine(line);
-    const repo = repoFromColumns([
-        columns[repoIndex],
-        columns[companyNameIndex],
-        columns[companyUrlIndex],
-        columns[careerUrlIndex],
-        '',
-        '',
-        columns[descIndex]
-    ]);
+    const repo = columns[repoIndex] || '';
+    const companyName = columns[companyNameIndex] || '';
+    const companyUrl = columns[companyUrlIndex] || '';
+    const desc = columns[descIndex] || '';
+    const careerUrl = columns[careerUrlIndex] || '';
 
     rows.push({
-        repo: repo.repository,
-        companyName: repo.companyName,
-        companyUrl: repo.companyUrl,
-        desc: repo.description,
-        careerUrl: repo.careerUrl
+        repo,
+        companyName,
+        companyUrl,
+        desc,
+        careerUrl
     });
 }
 
