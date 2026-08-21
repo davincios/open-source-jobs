@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
+const { execFileSync } = require('child_process');
 
 function parseCSVLine(line) {
   const result = [];
@@ -34,6 +34,24 @@ function escapeXml(unsafe) {
     .replace(/'/g, '&apos;');
 }
 
+// repos.csv is community contributed, so only absolute http(s) urls and plain
+// `owner/repo` slugs are allowed into the generated feed markup.
+function safeHttpUrl(url) {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url.trim());
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+function safeRepoSlug(repository) {
+  if (!repository) return null;
+  const slug = repository.trim();
+  return /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(slug) ? slug : null;
+}
+
 function generateRSS(updates) {
   try {
     const siteUrl = 'https://open-source-jobs.com';
@@ -63,17 +81,20 @@ function generateRSS(updates) {
           description += `<h3>Added ${update.changes.added.length} ${update.changes.added.length === 1 ? 'repository' : 'repositories'}:</h3><ul>`;
 
           update.changes.added.forEach(repo => {
-            const repoUrl = `https://github.com/${repo.repository}`;
+            const repoSlug = safeRepoSlug(repo.repository);
             description += `<li>`;
-            description += `<strong><a href="${escapeXml(repoUrl)}">${escapeXml(repo.repository)}</a></strong>`;
+            description += repoSlug
+              ? `<strong><a href="https://github.com/${repoSlug}">${escapeXml(repoSlug)}</a></strong>`
+              : `<strong>${escapeXml(repo.repository)}</strong>`;
             if (repo.companyName) {
               description += ` by ${escapeXml(repo.companyName)}`;
             }
             if (repo.description) {
               description += `<br/>${escapeXml(repo.description)}`;
             }
-            if (repo.careerUrl) {
-              description += `<br/><a href="${escapeXml(repo.careerUrl)}">Apply for job</a>`;
+            const careerUrl = safeHttpUrl(repo.careerUrl);
+            if (careerUrl) {
+              description += `<br/><a href="${escapeXml(careerUrl)}">Apply for job</a>`;
             }
             description += `</li>`;
           });
@@ -121,19 +142,22 @@ async function generateUpdateFromDiff() {
     // In GitHub Actions push: compare HEAD~1 with HEAD
     // Locally: compare HEAD~1 with HEAD
     const baseBranch = process.env.GITHUB_BASE_REF;
-    let diffCommand;
+    let diffArgs;
 
     if (baseBranch) {
       // In a PR
+      if (!/^[\w./-]+$/.test(baseBranch)) {
+        throw new Error(`Unexpected GITHUB_BASE_REF value: ${baseBranch}`);
+      }
       console.log(`Comparing against base branch: origin/${baseBranch}`);
-      diffCommand = `git diff origin/${baseBranch}...HEAD -- repos.csv`;
+      diffArgs = ['diff', `origin/${baseBranch}...HEAD`, '--', 'repos.csv'];
     } else {
       // Direct push or local
       console.log('Comparing HEAD~1...HEAD');
-      diffCommand = `git diff HEAD~1 HEAD -- repos.csv`;
+      diffArgs = ['diff', 'HEAD~1', 'HEAD', '--', 'repos.csv'];
     }
 
-    const diff = execSync(diffCommand, {
+    const diff = execFileSync('git', diffArgs, {
       encoding: 'utf8',
       cwd: rootDir
     });
@@ -208,30 +232,16 @@ async function generateUpdateFromDiff() {
     }
 
     // Get current commit info
-    const commitHash = execSync('git rev-parse HEAD', {
+    const git = (...args) => execFileSync('git', args, {
       encoding: 'utf8',
       cwd: rootDir
     }).trim();
 
-    const commitMessage = execSync('git log -1 --pretty=%s', {
-      encoding: 'utf8',
-      cwd: rootDir
-    }).trim();
-
-    const commitAuthor = execSync('git log -1 --pretty=%an', {
-      encoding: 'utf8',
-      cwd: rootDir
-    }).trim();
-
-    const commitEmail = execSync('git log -1 --pretty=%ae', {
-      encoding: 'utf8',
-      cwd: rootDir
-    }).trim();
-
-    const commitTimestamp = execSync('git log -1 --pretty=%at', {
-      encoding: 'utf8',
-      cwd: rootDir
-    }).trim();
+    const commitHash = git('rev-parse', 'HEAD');
+    const commitMessage = git('log', '-1', '--pretty=%s');
+    const commitAuthor = git('log', '-1', '--pretty=%an');
+    const commitEmail = git('log', '-1', '--pretty=%ae');
+    const commitTimestamp = git('log', '-1', '--pretty=%at');
 
     // Create new update entry
     const newUpdate = {
