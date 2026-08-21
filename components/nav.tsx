@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { ExternalLink } from "@/components/ui/external-link";
+import { CloseIcon } from "@/components/ui/icons";
+import { repoUrl, starBadgeUrl } from "@/lib/github";
 // import { PostJobModal } from "./post-job-modal";
 
 export function Nav() {
@@ -37,17 +40,13 @@ export function Nav() {
           {/* Desktop Actions */}
           <div className="hidden md:flex items-center gap-3">
             {/* <PostJobModal /> */}
-            <a
-              href="https://github.com/timqian/open-source-jobs"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
+            <ExternalLink href={repoUrl("timqian/open-source-jobs")}>
               <img
-                src="https://img.shields.io/github/stars/timqian/open-source-jobs?style=social&label=Star"
+                src={starBadgeUrl("timqian/open-source-jobs", { label: "Star" })}
                 alt="GitHub stars"
                 className="h-6"
               />
-            </a>
+            </ExternalLink>
             <a
               href="/rss.xml"
               className="text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
@@ -79,9 +78,7 @@ export function Nav() {
             aria-label="Toggle menu"
           >
             {isMobileMenuOpen ? (
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <CloseIcon />
             ) : (
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
@@ -110,18 +107,16 @@ export function Nav() {
               </a>
               <div className="flex flex-col gap-3 px-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
                 {/* <PostJobModal /> */}
-                <a
-                  href="https://github.com/timqian/open-source-jobs"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <ExternalLink
+                  href={repoUrl("timqian/open-source-jobs")}
                   className="inline-block"
                 >
                   <img
-                    src="https://img.shields.io/github/stars/timqian/open-source-jobs?style=social&label=Star"
+                    src={starBadgeUrl("timqian/open-source-jobs", { label: "Star" })}
                     alt="GitHub stars"
                     className="h-6"
                   />
-                </a>
+                </ExternalLink>
               </div>
             </div>
           </div>

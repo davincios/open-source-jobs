@@ -1,7 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { ExternalLink } from "@/components/ui/external-link";
+import { Badge } from "@/components/ui/badge";
+import { ChevronRightIcon, CloseIcon } from "@/components/ui/icons";
 
 export function PostJobModal() {
   const [isOpen, setIsOpen] = useState(false);
@@ -28,18 +31,14 @@ export function PostJobModal() {
             onClick={() => setIsOpen(false)}
             className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300 transition-colors"
           >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            <CloseIcon />
           </button>
         </div>
 
         <div className="space-y-4">
           {/* Add Repository */}
-          <a
+          <ExternalLink
             href="https://github.com/timqian/open-source-jobs/issues/new?template=new-repository.yml"
-            target="_blank"
-            rel="noopener noreferrer"
             className="block group"
           >
             <div className="border-2 border-zinc-200 dark:border-zinc-700 rounded-lg p-5 hover:border-blue-500 dark:hover:border-blue-400 transition-all hover:shadow-lg">
@@ -58,14 +57,12 @@ export function PostJobModal() {
                   </p>
                   <div className="inline-flex items-center text-xs font-medium text-blue-600 dark:text-blue-400">
                     <span>Add on GitHub</span>
-                    <svg className="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                    </svg>
+                    <ChevronRightIcon />
                   </div>
                 </div>
               </div>
             </div>
-          </a>
+          </ExternalLink>
 
           {/* Paid Option */}
           <a
@@ -84,18 +81,16 @@ export function PostJobModal() {
                     <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
                       Highlight Your Job
                     </h3>
-                    <span className="inline-flex items-center rounded-full bg-purple-100 dark:bg-purple-900/30 px-2 py-0.5 text-xs font-medium text-purple-700 dark:text-purple-300">
+                    <Badge variant="premium">
                       Premium
-                    </span>
+                    </Badge>
                   </div>
                   <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-2">
                     Featured at the top with special styling to stand out ($99 for 1 month)
                   </p>
                   <div className="inline-flex items-center text-xs font-medium text-purple-600 dark:text-purple-400">
                     <span>Contact us</span>
-                    <svg className="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                    </svg>
+                    <ChevronRightIcon />
                   </div>
                 </div>
               </div>
