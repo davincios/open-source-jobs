@@ -1,32 +1,13 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 const fs = require('fs');
 const path = require('path');
+const { parseCSVLine, repoFromColumns } = require('./lib/csv');
+const { repoUrl, starBadgeUrl } = require('./lib/github-urls');
+const { rootDir } = require('./lib/paths');
 
 // 读取 repos.csv
-const csvPath = path.join(__dirname, '..', 'repos.csv');
+const csvPath = path.join(rootDir, 'repos.csv');
 const csvContent = fs.readFileSync(csvPath, 'utf8');
-
-// 解析 CSV（简单解析，处理引号内的逗号）
-function parseCSVLine(line) {
-    const result = [];
-    let current = '';
-    let inQuotes = false;
-
-    for (let i = 0; i < line.length; i++) {
-        const char = line[i];
-
-        if (char === '"') {
-            inQuotes = !inQuotes;
-        } else if (char === ',' && !inQuotes) {
-            result.push(current.trim());
-            current = '';
-        } else {
-            current += char;
-        }
-    }
-
-    result.push(current.trim());
-    return result;
-}
 
 // 解析所有行
 const lines = csvContent.split('\n').map(line => line.replace(/\r$/, ''));
@@ -46,18 +27,22 @@ for (let i = 1; i < lines.length; i++) {
     if (!line.trim()) continue; // 跳过空行
 
     const columns = parseCSVLine(line);
-    const repo = columns[repoIndex] || '';
-    const companyName = columns[companyNameIndex] || '';
-    const companyUrl = columns[companyUrlIndex] || '';
-    const desc = columns[descIndex] || '';
-    const careerUrl = columns[careerUrlIndex] || '';
+    const repo = repoFromColumns([
+        columns[repoIndex],
+        columns[companyNameIndex],
+        columns[companyUrlIndex],
+        columns[careerUrlIndex],
+        '',
+        '',
+        columns[descIndex]
+    ]);
 
     rows.push({
-        repo,
-        companyName,
-        companyUrl,
-        desc,
-        careerUrl
+        repo: repo.repository,
+        companyName: repo.companyName,
+        companyUrl: repo.companyUrl,
+        desc: repo.description,
+        careerUrl: repo.careerUrl
     });
 }
 
@@ -76,9 +61,9 @@ for (const row of rows) {
     const companyLink = `[${row.companyName}](${row.companyUrl})`;
 
     // Repository 列：仓库链接 + star badge + 描述
-    const repoUrl = row.repo.includes('http') ? row.repo : `https://github.com/${row.repo}`;
-    const repoLink = `[${row.repo}](${repoUrl})`;
-    const starBadge = `![Stars](https://img.shields.io/github/stars/${row.repo}?style=social&label=%20)`;
+    const repositoryUrl = repoUrl(row.repo);
+    const repoLink = `[${row.repo}](${repositoryUrl})`;
+    const starBadge = `![Stars](${starBadgeUrl(row.repo)})`;
 
     // 使用 <br> 在同一单元格内换行
     const repoContent = `${repoLink} ${starBadge}<br>${row.desc}`;
@@ -90,7 +75,7 @@ for (const row of rows) {
 }
 
 // 读取现有的 README
-const readmePath = path.join(__dirname, '..', 'README.md');
+const readmePath = path.join(rootDir, 'README.md');
 let readmeContent = fs.readFileSync(readmePath, 'utf8');
 
 // 移除旧的 Job List 部分（如果存在）

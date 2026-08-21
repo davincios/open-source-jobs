@@ -1,4 +1,8 @@
-import { Nav } from "@/components/nav";
+import { PageShell } from "@/components/page-shell";
+import { gradientHeadingClassName } from "@/components/gradient-heading";
+import { ExternalLink } from "@/components/ui/external-link";
+import { Badge } from "@/components/ui/badge";
+import { repoUrl, starBadgeUrl } from "@/lib/github";
 import fs from "fs";
 import path from "path";
 import type { Metadata } from "next";
@@ -64,20 +68,11 @@ export default async function UpdatesPage() {
   const updates = await getUpdates();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-zinc-50 via-white to-zinc-50 dark:from-zinc-950 dark:via-black dark:to-zinc-950 font-sans text-zinc-900 dark:text-zinc-100">
-      {/* Background decoration */}
-      <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-100/20 dark:bg-blue-900/10 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-100/20 dark:bg-purple-900/10 rounded-full blur-3xl"></div>
-      </div>
-
-      {/* Navigation */}
-      <Nav />
-
+    <PageShell>
       {/* Header */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-8">
         <div className="mb-8">
-          <h1 className="text-4xl sm:text-5xl font-bold tracking-tight bg-gradient-to-r from-zinc-900 via-zinc-700 to-zinc-900 dark:from-zinc-100 dark:via-zinc-400 dark:to-zinc-100 bg-clip-text text-transparent mb-4">
+          <h1 className={`text-4xl sm:text-5xl font-bold tracking-tight ${gradientHeadingClassName} mb-4`}>
             Updates
           </h1>
           <p className="text-lg text-zinc-600 dark:text-zinc-400">
@@ -114,26 +109,24 @@ export default async function UpdatesPage() {
                         <span>•</span>
                         <div className="flex items-center gap-1.5">
                           {update.changes.added.length > 0 && (
-                            <span className="inline-flex items-center rounded-full bg-green-100 dark:bg-green-900/30 px-1.5 py-0.5 text-xs font-medium text-green-700 dark:text-green-300">
+                            <Badge variant="added">
                               +{update.changes.added.length}
-                            </span>
+                            </Badge>
                           )}
                           {update.changes.removed.length > 0 && (
-                            <span className="inline-flex items-center rounded-full bg-red-100 dark:bg-red-900/30 px-1.5 py-0.5 text-xs font-medium text-red-700 dark:text-red-300">
+                            <Badge variant="removed">
                               -{update.changes.removed.length}
-                            </span>
+                            </Badge>
                           )}
                         </div>
                       </>
                     )}
-                    <a
+                    <ExternalLink
                       href={update.html_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
                       className="hover:text-blue-600 dark:hover:text-blue-400 ml-auto"
                     >
                       View commit →
-                    </a>
+                    </ExternalLink>
                   </div>
 
                   {/* Repository Changes - Highlighted */}
@@ -157,16 +150,14 @@ export default async function UpdatesPage() {
                                 <div className="flex items-start justify-between gap-4 mb-2">
                                   <div className="flex-1">
                                     <div className="flex items-center gap-2 mb-1">
-                                      <a
-                                        href={`https://github.com/${repo.repository}`}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
+                                      <ExternalLink
+                                        href={repoUrl(repo.repository)}
                                         className="font-semibold text-base text-zinc-900 dark:text-zinc-100 hover:text-blue-600 dark:hover:text-blue-400"
                                       >
                                         {repo.repository}
-                                      </a>
+                                      </ExternalLink>
                                       <img
-                                        src={`https://img.shields.io/github/stars/${repo.repository}?style=social&label=%20`}
+                                        src={starBadgeUrl(repo.repository)}
                                         alt="Stars"
                                         className="h-5"
                                       />
@@ -178,17 +169,15 @@ export default async function UpdatesPage() {
                                     )}
                                     <div className="flex items-center gap-3 text-sm">
                                       {repo.companyName && (
-                                        <a
+                                        <ExternalLink
                                           href={repo.companyUrl}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
                                           className="flex items-center gap-1.5 text-zinc-700 dark:text-zinc-300 hover:text-blue-600 dark:hover:text-blue-400"
                                         >
                                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                                           </svg>
                                           {repo.companyName}
-                                        </a>
+                                        </ExternalLink>
                                       )}
                                       {repo.language && (
                                         <span className="inline-flex items-center gap-1 text-zinc-600 dark:text-zinc-400">
@@ -201,25 +190,23 @@ export default async function UpdatesPage() {
                                     </div>
                                   </div>
                                   {repo.careerUrl && (
-                                    <a
+                                    <ExternalLink
                                       href={repo.careerUrl}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
                                       className="flex-shrink-0 px-3 py-1.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 rounded-md transition-colors"
                                     >
                                       Apply
-                                    </a>
+                                    </ExternalLink>
                                   )}
                                 </div>
                                 {repo.tags && (
                                   <div className="flex flex-wrap gap-1.5 mt-2">
                                     {repo.tags.split(',').slice(0, 8).map((tag, tagIdx) => (
-                                      <span
+                                      <Badge
                                         key={tagIdx}
-                                        className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300"
+                                        variant="tag"
                                       >
                                         {tag.trim()}
-                                      </span>
+                                      </Badge>
                                     ))}
                                   </div>
                                 )}
@@ -268,6 +255,6 @@ export default async function UpdatesPage() {
           )}
         </main>
       </div>
-    </div>
+    </PageShell>
   );
 }
