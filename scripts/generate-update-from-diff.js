@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-require-imports */
 const { execSync } = require('child_process');
 const { parseRepoChanges, getCommitMetadata } = require('./lib/diff');
 const { createRepoUpdate } = require('./lib/updates');

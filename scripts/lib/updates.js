@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-require-imports */
 const { commitUrl } = require('./github-urls');
 
 function createRepoUpdate({ hash, author, email, timestamp, message, added, removed }) {
