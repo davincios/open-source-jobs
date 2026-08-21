@@ -2,6 +2,7 @@ import { Nav } from "@/components/nav";
 import fs from "fs";
 import path from "path";
 import type { Metadata } from "next";
+import { githubRepoUrl, safeExternalUrl, safeRepoSlug } from "@/lib/urls";
 
 export const metadata: Metadata = {
   title: "Updates - Open Source Jobs",
@@ -126,14 +127,16 @@ export default async function UpdatesPage() {
                         </div>
                       </>
                     )}
-                    <a
-                      href={update.html_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="hover:text-blue-600 dark:hover:text-blue-400 ml-auto"
-                    >
-                      View commit →
-                    </a>
+                    {safeExternalUrl(update.html_url) && (
+                      <a
+                        href={safeExternalUrl(update.html_url)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:text-blue-600 dark:hover:text-blue-400 ml-auto"
+                      >
+                        View commit →
+                      </a>
+                    )}
                   </div>
 
                   {/* Repository Changes - Highlighted */}
@@ -149,7 +152,12 @@ export default async function UpdatesPage() {
                             Added {update.changes.added.length} {update.changes.added.length === 1 ? 'repository' : 'repositories'}
                           </div>
                           <div className="grid gap-4">
-                            {update.changes.added.map((repo, idx) => (
+                            {update.changes.added.map((repo, idx) => {
+                              const repoSlug = safeRepoSlug(repo.repository);
+                              const repoUrl = githubRepoUrl(repo.repository);
+                              const companyUrl = safeExternalUrl(repo.companyUrl);
+                              const careerUrl = safeExternalUrl(repo.careerUrl);
+                              return (
                               <div
                                 key={idx}
                                 className="border border-green-200 dark:border-green-900/50 rounded-lg p-4 bg-green-50/50 dark:bg-green-950/20"
@@ -157,19 +165,27 @@ export default async function UpdatesPage() {
                                 <div className="flex items-start justify-between gap-4 mb-2">
                                   <div className="flex-1">
                                     <div className="flex items-center gap-2 mb-1">
-                                      <a
-                                        href={`https://github.com/${repo.repository}`}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="font-semibold text-base text-zinc-900 dark:text-zinc-100 hover:text-blue-600 dark:hover:text-blue-400"
-                                      >
-                                        {repo.repository}
-                                      </a>
-                                      <img
-                                        src={`https://img.shields.io/github/stars/${repo.repository}?style=social&label=%20`}
-                                        alt="Stars"
-                                        className="h-5"
-                                      />
+                                      {repoUrl && repoSlug ? (
+                                        <>
+                                          <a
+                                            href={repoUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="font-semibold text-base text-zinc-900 dark:text-zinc-100 hover:text-blue-600 dark:hover:text-blue-400"
+                                          >
+                                            {repoSlug}
+                                          </a>
+                                          <img
+                                            src={`https://img.shields.io/github/stars/${repoSlug}?style=social&label=%20`}
+                                            alt="Stars"
+                                            className="h-5"
+                                          />
+                                        </>
+                                      ) : (
+                                        <span className="font-semibold text-base text-zinc-900 dark:text-zinc-100">
+                                          {repo.repository}
+                                        </span>
+                                      )}
                                     </div>
                                     {repo.description && (
                                       <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-2">
@@ -177,9 +193,9 @@ export default async function UpdatesPage() {
                                       </p>
                                     )}
                                     <div className="flex items-center gap-3 text-sm">
-                                      {repo.companyName && (
+                                      {repo.companyName && companyUrl && (
                                         <a
-                                          href={repo.companyUrl}
+                                          href={companyUrl}
                                           target="_blank"
                                           rel="noopener noreferrer"
                                           className="flex items-center gap-1.5 text-zinc-700 dark:text-zinc-300 hover:text-blue-600 dark:hover:text-blue-400"
@@ -189,6 +205,9 @@ export default async function UpdatesPage() {
                                           </svg>
                                           {repo.companyName}
                                         </a>
+                                      )}
+                                      {repo.companyName && !companyUrl && (
+                                        <span className="text-zinc-700 dark:text-zinc-300">{repo.companyName}</span>
                                       )}
                                       {repo.language && (
                                         <span className="inline-flex items-center gap-1 text-zinc-600 dark:text-zinc-400">
@@ -200,9 +219,9 @@ export default async function UpdatesPage() {
                                       )}
                                     </div>
                                   </div>
-                                  {repo.careerUrl && (
+                                  {careerUrl && (
                                     <a
-                                      href={repo.careerUrl}
+                                      href={careerUrl}
                                       target="_blank"
                                       rel="noopener noreferrer"
                                       className="flex-shrink-0 px-3 py-1.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 rounded-md transition-colors"
@@ -224,7 +243,8 @@ export default async function UpdatesPage() {
                                   </div>
                                 )}
                               </div>
-                            ))}
+                              );
+                            })}
                           </div>
                         </div>
                       )}

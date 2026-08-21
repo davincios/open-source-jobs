@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useState, useMemo } from "react";
+import { githubRepoUrl, safeExternalUrl, safeRepoSlug } from "@/lib/urls";
 
 interface JobListProps {
   jobs: Job[];
@@ -114,46 +115,65 @@ export function JobList({ jobs }: JobListProps) {
         </TableHeader>
         <TableBody>
           {filteredAndSortedJobs.map((job) => {
-            const [org, repo] = job.repository.split("/");
+            const repoSlug = safeRepoSlug(job.repository);
+            const repoUrl = githubRepoUrl(job.repository);
+            const companyUrl = safeExternalUrl(job.companyUrl);
+            const jobPageUrl = safeExternalUrl(job.jobPage);
+            const companyContent = (
+              <>
+                {companyUrl && (
+                  <img
+                    src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(companyUrl)}&sz=32`}
+                    alt={`${job.companyName} favicon`}
+                    className="w-4 h-4 rounded-sm"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                  />
+                )}
+                {job.companyName}
+              </>
+            );
             return (
               <TableRow key={job.repository}>
                 <TableCell className="font-medium">
-                  <a
-                    href={job.companyUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2 text-base font-semibold hover:underline text-zinc-900 dark:text-zinc-100"
-                  >
-                    <img
-                      src={`https://www.google.com/s2/favicons?domain=${job.companyUrl}&sz=32`}
-                      alt={`${job.companyName} favicon`}
-                      className="w-4 h-4 rounded-sm"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                      }}
-                    />
-                    {job.companyName}
-                  </a>
+                  {companyUrl ? (
+                    <a
+                      href={companyUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-2 text-base font-semibold hover:underline text-zinc-900 dark:text-zinc-100"
+                    >
+                      {companyContent}
+                    </a>
+                  ) : (
+                    <span className="flex items-center gap-2 text-base font-semibold text-zinc-900 dark:text-zinc-100">
+                      {companyContent}
+                    </span>
+                  )}
                 </TableCell>
                 <TableCell>
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <a
-                        href={`https://github.com/${job.repository}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-base hover:underline"
-                      >
-                        <span className="text-zinc-500 dark:text-zinc-400 font-normal">
-                          
-                        </span>
-                        <span className="font-semibold text-zinc-900 dark:text-zinc-100">{org}/{repo}</span>
-                      </a>
-                      <img
-                        src={`https://img.shields.io/github/stars/${job.repository}.svg?style=social&label=%20`}
-                        alt={`${job.repository} stars`}
-                        className="h-5"
-                      />
+                      {repoUrl && repoSlug ? (
+                        <>
+                          <a
+                            href={repoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-base hover:underline"
+                          >
+                            <span className="font-semibold text-zinc-900 dark:text-zinc-100">{repoSlug}</span>
+                          </a>
+                          <img
+                            src={`https://img.shields.io/github/stars/${repoSlug}.svg?style=social&label=%20`}
+                            alt={`${repoSlug} stars`}
+                            className="h-5"
+                          />
+                        </>
+                      ) : (
+                        <span className="font-semibold text-zinc-900 dark:text-zinc-100">{job.repository}</span>
+                      )}
                     </div>
                     <div className="text-sm text-zinc-600 dark:text-zinc-400 font-normal leading-relaxed">
                       {job.description}
@@ -180,14 +200,16 @@ export function JobList({ jobs }: JobListProps) {
                   </div>
                 </TableCell>
                 <TableCell className="text-right">
-                  <a
-                    href={job.jobPage}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center rounded-md bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white text-sm font-medium px-4 py-1.5 transition-colors"
-                  >
-                    Apply
-                  </a>
+                  {jobPageUrl && (
+                    <a
+                      href={jobPageUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center rounded-md bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white text-sm font-medium px-4 py-1.5 transition-colors"
+                    >
+                      Apply
+                    </a>
+                  )}
                 </TableCell>
               </TableRow>
             );

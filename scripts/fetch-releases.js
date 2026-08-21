@@ -181,6 +181,24 @@ function escapeXml(unsafe) {
     .replace(/'/g, '&apos;');
 }
 
+// repos.csv is community contributed, so only absolute http(s) urls and plain
+// `owner/repo` slugs are allowed into the generated feed markup.
+function safeHttpUrl(url) {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url.trim());
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+function safeRepoSlug(repository) {
+  if (!repository) return null;
+  const slug = repository.trim();
+  return /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(slug) ? slug : null;
+}
+
 function generateRSS(updates) {
   try {
     const siteUrl = 'https://open-source-jobs.com';
@@ -213,17 +231,20 @@ function generateRSS(updates) {
           description += `<h3>Added ${update.changes.added.length} ${update.changes.added.length === 1 ? 'repository' : 'repositories'}:</h3><ul>`;
 
           update.changes.added.forEach(repo => {
-            const repoUrl = `https://github.com/${repo.repository}`;
+            const repoSlug = safeRepoSlug(repo.repository);
             description += `<li>`;
-            description += `<strong><a href="${escapeXml(repoUrl)}">${escapeXml(repo.repository)}</a></strong>`;
+            description += repoSlug
+              ? `<strong><a href="https://github.com/${repoSlug}">${escapeXml(repoSlug)}</a></strong>`
+              : `<strong>${escapeXml(repo.repository)}</strong>`;
             if (repo.companyName) {
               description += ` by ${escapeXml(repo.companyName)}`;
             }
             if (repo.description) {
               description += `<br/>${escapeXml(repo.description)}`;
             }
-            if (repo.careerUrl) {
-              description += `<br/><a href="${escapeXml(repo.careerUrl)}">Apply for job</a>`;
+            const careerUrl = safeHttpUrl(repo.careerUrl);
+            if (careerUrl) {
+              description += `<br/><a href="${escapeXml(careerUrl)}">Apply for job</a>`;
             }
             description += `</li>`;
           });
