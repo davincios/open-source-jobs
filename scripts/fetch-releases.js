@@ -24,6 +24,25 @@ function parseCSVLine(line) {
   return result;
 }
 
+function parseRepoLine(line) {
+  const columns = parseCSVLine(line);
+
+  if (!columns[0]) {
+    console.warn(`Skipping unparsable repos.csv line: ${line.slice(0, 120)}`);
+    return null;
+  }
+
+  return {
+    repository: columns[0],
+    companyName: columns[1] || '',
+    companyUrl: columns[2] || '',
+    careerUrl: columns[3] || '',
+    tags: columns[4] || '',
+    language: columns[5] || '',
+    description: columns[6] || ''
+  };
+}
+
 async function fetchRepoUpdates() {
   console.log('Fetching repos.csv change history...');
 
@@ -46,6 +65,7 @@ async function fetchRepoUpdates() {
     console.log(`Found ${commits.length} commits that modified repos.csv`);
 
     const updateData = [];
+    const failedCommits = [];
 
     for (const commitLine of commits) {
       const [hash, author, email, timestamp, ...messageParts] = commitLine.split('|');
@@ -72,41 +92,14 @@ async function fetchRepoUpdates() {
           .map(line => line.substring(1).trim())
           .filter(line => line && !line.startsWith('Repository,'));
 
-        // Extract repository info from added lines
-        const addedRepos = addedLines.map(line => {
-          try {
-            const columns = parseCSVLine(line);
-            return {
-              repository: columns[0] || '',
-              companyName: columns[1] || '',
-              companyUrl: columns[2] || '',
-              careerUrl: columns[3] || '',
-              tags: columns[4] || '',
-              language: columns[5] || '',
-              description: columns[6] || ''
-            };
-          } catch (e) {
-            return null;
-          }
-        }).filter(repo => repo && repo.repository);
+        // Extract repository info from added and removed lines
+        const addedRepos = addedLines.map(parseRepoLine).filter(Boolean);
+        const removedRepos = removedLines.map(parseRepoLine).filter(Boolean);
 
-        // Extract repository info from removed lines
-        const removedRepos = removedLines.map(line => {
-          try {
-            const columns = parseCSVLine(line);
-            return {
-              repository: columns[0] || '',
-              companyName: columns[1] || '',
-              companyUrl: columns[2] || '',
-              careerUrl: columns[3] || '',
-              tags: columns[4] || '',
-              language: columns[5] || '',
-              description: columns[6] || ''
-            };
-          } catch (e) {
-            return null;
-          }
-        }).filter(repo => repo && repo.repository);
+        const timestampSeconds = parseInt(timestamp, 10);
+        if (!Number.isFinite(timestampSeconds)) {
+          throw new Error(`Unexpected commit timestamp: "${timestamp}"`);
+        }
 
         if (addedRepos.length > 0 || removedRepos.length > 0) {
           updateData.push({
@@ -114,7 +107,7 @@ async function fetchRepoUpdates() {
             type: 'repo-update',
             title: message,
             message: message,
-            date: new Date(parseInt(timestamp) * 1000).toISOString(),
+            date: new Date(timestampSeconds * 1000).toISOString(),
             html_url: `https://github.com/timqian/open-source-jobs/commit/${hash}`,
             author: {
               login: author,
@@ -129,8 +122,16 @@ async function fetchRepoUpdates() {
           });
         }
       } catch (error) {
-        console.warn(`Warning: Could not process commit ${hash.substring(0, 7)}`);
+        failedCommits.push(hash);
+        console.warn(`Warning: Could not process commit ${hash.substring(0, 7)}: ${error.message}`);
       }
+    }
+
+    if (failedCommits.length > 0) {
+      // The generated files would silently omit these commits, so fail the run.
+      throw new Error(
+        `Failed to process ${failedCommits.length} of ${commits.length} commits: ${failedCommits.map(h => h.substring(0, 7)).join(', ')}`
+      );
     }
 
     // Save to file
@@ -166,7 +167,7 @@ async function fetchRepoUpdates() {
     generateRSS(updateData);
 
   } catch (error) {
-    console.error('❌ Error fetching updates:', error.message);
+    console.error('❌ Error fetching updates:', error);
     process.exit(1);
   }
 }
@@ -259,9 +260,12 @@ function generateRSS(updates) {
     console.log(`📊 Total RSS items: ${updates.length}`);
 
   } catch (error) {
-    console.error('❌ Error generating RSS:', error.message);
+    console.error('❌ Error generating RSS:', error);
     throw error;
   }
 }
 
-fetchRepoUpdates();
+fetchRepoUpdates().catch(error => {
+  console.error('❌ Unhandled error fetching updates:', error);
+  process.exit(1);
+});

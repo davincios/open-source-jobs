@@ -24,6 +24,25 @@ function parseCSVLine(line) {
   return result;
 }
 
+function parseRepoLine(line) {
+  const columns = parseCSVLine(line);
+
+  if (!columns[0]) {
+    console.warn(`Skipping unparsable repos.csv line: ${line.slice(0, 120)}`);
+    return null;
+  }
+
+  return {
+    repository: columns[0],
+    companyName: columns[1] || '',
+    companyUrl: columns[2] || '',
+    careerUrl: columns[3] || '',
+    tags: columns[4] || '',
+    language: columns[5] || '',
+    description: columns[6] || ''
+  };
+}
+
 function escapeXml(unsafe) {
   if (!unsafe) return '';
   return unsafe
@@ -157,39 +176,8 @@ async function generateUpdateFromDiff() {
       .filter(line => line && !line.startsWith('Repository,'));
 
     // Extract repository info
-    const addedRepos = addedLines.map(line => {
-      try {
-        const columns = parseCSVLine(line);
-        return {
-          repository: columns[0] || '',
-          companyName: columns[1] || '',
-          companyUrl: columns[2] || '',
-          careerUrl: columns[3] || '',
-          tags: columns[4] || '',
-          language: columns[5] || '',
-          description: columns[6] || ''
-        };
-      } catch (e) {
-        return null;
-      }
-    }).filter(repo => repo && repo.repository);
-
-    const removedRepos = removedLines.map(line => {
-      try {
-        const columns = parseCSVLine(line);
-        return {
-          repository: columns[0] || '',
-          companyName: columns[1] || '',
-          companyUrl: columns[2] || '',
-          careerUrl: columns[3] || '',
-          tags: columns[4] || '',
-          language: columns[5] || '',
-          description: columns[6] || ''
-        };
-      } catch (e) {
-        return null;
-      }
-    }).filter(repo => repo && repo.repository);
+    const addedRepos = addedLines.map(parseRepoLine).filter(Boolean);
+    const removedRepos = removedLines.map(parseRepoLine).filter(Boolean);
 
     // Filter out repos that appear in both added and removed
     const addedRepoNames = new Set(addedRepos.map(r => r.repository));
@@ -233,13 +221,18 @@ async function generateUpdateFromDiff() {
       cwd: rootDir
     }).trim();
 
+    const commitTimestampSeconds = parseInt(commitTimestamp, 10);
+    if (!Number.isFinite(commitTimestampSeconds)) {
+      throw new Error(`Unexpected commit timestamp for ${commitHash}: "${commitTimestamp}"`);
+    }
+
     // Create new update entry
     const newUpdate = {
       id: commitHash,
       type: 'repo-update',
       title: commitMessage,
       message: commitMessage,
-      date: new Date(parseInt(commitTimestamp) * 1000).toISOString(),
+      date: new Date(commitTimestampSeconds * 1000).toISOString(),
       html_url: `https://github.com/timqian/open-source-jobs/commit/${commitHash}`,
       author: {
         login: commitAuthor,
@@ -258,11 +251,20 @@ async function generateUpdateFromDiff() {
     let existingUpdates = [];
 
     if (fs.existsSync(updatesPath)) {
+      // Overwriting a corrupt updates.json would drop the whole update history,
+      // so fail loudly instead of starting fresh.
+      let parsed;
       try {
-        existingUpdates = JSON.parse(fs.readFileSync(updatesPath, 'utf8'));
+        parsed = JSON.parse(fs.readFileSync(updatesPath, 'utf8'));
       } catch (e) {
-        console.log('Could not parse existing updates.json, starting fresh');
+        throw new Error(`Could not parse existing ${updatesPath}: ${e.message}`, { cause: e });
       }
+
+      if (!Array.isArray(parsed)) {
+        throw new Error(`Expected an array of updates in ${updatesPath}, got ${typeof parsed}`);
+      }
+
+      existingUpdates = parsed;
     }
 
     // Check if this commit already exists
@@ -296,9 +298,12 @@ async function generateUpdateFromDiff() {
     generateRSS(existingUpdates);
 
   } catch (error) {
-    console.error('❌ Error generating update:', error.message);
+    console.error('❌ Error generating update:', error);
     process.exit(1);
   }
 }
 
-generateUpdateFromDiff();
+generateUpdateFromDiff().catch(error => {
+  console.error('❌ Unhandled error generating update:', error);
+  process.exit(1);
+});
