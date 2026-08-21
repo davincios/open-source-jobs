@@ -1,27 +1,36 @@
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
+const childProcess = require('child_process');
+const { extractRepos, buildRSS } = require('./lib/csv-diff');
 
-function parseCSVLine(line) {
-  const result = [];
-  let current = '';
-  let inQuotes = false;
+// 把 git log 的一行 "%H|%an|%ae|%at|%s" 解析成 commit 元信息
+function parseCommitLine(commitLine) {
+  const [hash, author, email, timestamp, ...messageParts] = commitLine.split('|');
+  return {
+    hash,
+    author,
+    email,
+    timestamp,
+    message: messageParts.join('|')
+  };
+}
 
-  for (let i = 0; i < line.length; i++) {
-    const char = line[i];
-
-    if (char === '"') {
-      inQuotes = !inQuotes;
-    } else if (char === ',' && !inQuotes) {
-      result.push(current.trim());
-      current = '';
-    } else {
-      current += char;
-    }
-  }
-
-  result.push(current.trim());
-  return result;
+function buildUpdateEntry(commit, changes) {
+  return {
+    id: commit.hash,
+    type: 'repo-update',
+    title: commit.message,
+    message: commit.message,
+    date: new Date(parseInt(commit.timestamp) * 1000).toISOString(),
+    html_url: `https://github.com/timqian/open-source-jobs/commit/${commit.hash}`,
+    author: {
+      login: commit.author,
+      email: commit.email,
+      avatar_url: null,
+      html_url: null
+    },
+    changes
+  };
 }
 
 async function fetchRepoUpdates() {
@@ -32,7 +41,7 @@ async function fetchRepoUpdates() {
     const START_COMMIT = 'a23a2f9288f11d627061a7c13d29d21f1ed6b776';
 
     // Get git log for repos.csv file only, starting from START_COMMIT
-    const gitLog = execSync(
+    const gitLog = childProcess.execSync(
       `git log --follow --pretty=format:"%H|%an|%ae|%at|%s" ${START_COMMIT}^..HEAD -- repos.csv`,
       { encoding: 'utf8', cwd: path.join(__dirname, '..') }
     );
@@ -48,88 +57,25 @@ async function fetchRepoUpdates() {
     const updateData = [];
 
     for (const commitLine of commits) {
-      const [hash, author, email, timestamp, ...messageParts] = commitLine.split('|');
-      const message = messageParts.join('|');
+      const commit = parseCommitLine(commitLine);
 
       try {
         // Get the diff for this commit
-        const diff = execSync(
-          `git show ${hash} -- repos.csv`,
+        const diff = childProcess.execSync(
+          `git show ${commit.hash} -- repos.csv`,
           { encoding: 'utf8', cwd: path.join(__dirname, '..') }
         );
 
-        // Parse added lines (lines starting with +, but not +++)
-        const addedLines = diff
-          .split('\n')
-          .filter(line => line.startsWith('+') && !line.startsWith('+++'))
-          .map(line => line.substring(1).trim())
-          .filter(line => line && !line.startsWith('Repository,'));
+        const changes = {
+          added: extractRepos(diff, '+'),
+          removed: extractRepos(diff, '-')
+        };
 
-        // Parse removed lines (lines starting with -, but not ---)
-        const removedLines = diff
-          .split('\n')
-          .filter(line => line.startsWith('-') && !line.startsWith('---'))
-          .map(line => line.substring(1).trim())
-          .filter(line => line && !line.startsWith('Repository,'));
-
-        // Extract repository info from added lines
-        const addedRepos = addedLines.map(line => {
-          try {
-            const columns = parseCSVLine(line);
-            return {
-              repository: columns[0] || '',
-              companyName: columns[1] || '',
-              companyUrl: columns[2] || '',
-              careerUrl: columns[3] || '',
-              tags: columns[4] || '',
-              language: columns[5] || '',
-              description: columns[6] || ''
-            };
-          } catch (e) {
-            return null;
-          }
-        }).filter(repo => repo && repo.repository);
-
-        // Extract repository info from removed lines
-        const removedRepos = removedLines.map(line => {
-          try {
-            const columns = parseCSVLine(line);
-            return {
-              repository: columns[0] || '',
-              companyName: columns[1] || '',
-              companyUrl: columns[2] || '',
-              careerUrl: columns[3] || '',
-              tags: columns[4] || '',
-              language: columns[5] || '',
-              description: columns[6] || ''
-            };
-          } catch (e) {
-            return null;
-          }
-        }).filter(repo => repo && repo.repository);
-
-        if (addedRepos.length > 0 || removedRepos.length > 0) {
-          updateData.push({
-            id: hash,
-            type: 'repo-update',
-            title: message,
-            message: message,
-            date: new Date(parseInt(timestamp) * 1000).toISOString(),
-            html_url: `https://github.com/timqian/open-source-jobs/commit/${hash}`,
-            author: {
-              login: author,
-              email: email,
-              avatar_url: null,
-              html_url: null
-            },
-            changes: {
-              added: addedRepos,
-              removed: removedRepos
-            }
-          });
+        if (changes.added.length > 0 || changes.removed.length > 0) {
+          updateData.push(buildUpdateEntry(commit, changes));
         }
-      } catch (error) {
-        console.warn(`Warning: Could not process commit ${hash.substring(0, 7)}`);
+      } catch {
+        console.warn(`Warning: Could not process commit ${commit.hash.substring(0, 7)}`);
       }
     }
 
@@ -171,97 +117,21 @@ async function fetchRepoUpdates() {
   }
 }
 
-function escapeXml(unsafe) {
-  if (!unsafe) return '';
-  return unsafe
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
-
 function generateRSS(updates) {
   try {
-    const siteUrl = 'https://open-source-jobs.com';
-    const rssUrl = `${siteUrl}/rss.xml`;
-
-    // Start RSS feed
-    let rss = `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
-  <channel>
-    <title>Open Source Jobs - Updates</title>
-    <link>${siteUrl}</link>
-    <description>Latest job opportunities from open source projects</description>
-    <language>en-us</language>
-    <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
-    <atom:link href="${rssUrl}" rel="self" type="application/rss+xml" />
-`;
-
-    // Add items
-    updates.forEach(update => {
-      const title = escapeXml(update.title);
-      const link = escapeXml(update.html_url);
-      const pubDate = new Date(update.date).toUTCString();
-      const guid = update.id;
-
-      // Build description from repo changes
-      let description = '';
-
-      if (update.changes) {
-        if (update.changes.added.length > 0) {
-          description += `<h3>Added ${update.changes.added.length} ${update.changes.added.length === 1 ? 'repository' : 'repositories'}:</h3><ul>`;
-
-          update.changes.added.forEach(repo => {
-            const repoUrl = `https://github.com/${repo.repository}`;
-            description += `<li>`;
-            description += `<strong><a href="${escapeXml(repoUrl)}">${escapeXml(repo.repository)}</a></strong>`;
-            if (repo.companyName) {
-              description += ` by ${escapeXml(repo.companyName)}`;
-            }
-            if (repo.description) {
-              description += `<br/>${escapeXml(repo.description)}`;
-            }
-            if (repo.careerUrl) {
-              description += `<br/><a href="${escapeXml(repo.careerUrl)}">Apply for job</a>`;
-            }
-            description += `</li>`;
-          });
-
-          description += '</ul>';
-        }
-
-        if (update.changes.removed.length > 0) {
-          description += `<p>Removed ${update.changes.removed.length} ${update.changes.removed.length === 1 ? 'repository' : 'repositories'}</p>`;
-        }
-      }
-
-      rss += `
-    <item>
-      <title>${title}</title>
-      <link>${link}</link>
-      <guid isPermaLink="false">${guid}</guid>
-      <pubDate>${pubDate}</pubDate>
-      <description><![CDATA[${description}]]></description>
-    </item>`;
-    });
-
-    // Close RSS feed
-    rss += `
-  </channel>
-</rss>`;
-
-    // Write to public directory
     const outputPath = path.join(__dirname, '..', 'public', 'rss.xml');
-    fs.writeFileSync(outputPath, rss, 'utf8');
+    fs.writeFileSync(outputPath, buildRSS(updates), 'utf8');
 
     console.log(`✅ RSS feed generated at ${outputPath}`);
     console.log(`📊 Total RSS items: ${updates.length}`);
-
   } catch (error) {
     console.error('❌ Error generating RSS:', error.message);
     throw error;
   }
 }
 
-fetchRepoUpdates();
+if (require.main === module) {
+  fetchRepoUpdates();
+}
+
+module.exports = { parseCommitLine, buildUpdateEntry, generateRSS, fetchRepoUpdates };
